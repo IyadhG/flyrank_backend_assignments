@@ -46,6 +46,41 @@ app.post('/tasks', (req, res) => {
   res.status(201).send("Created")
 });
 
+
+
+
+app.put('/tasks/:id', (req,res) => {
+  const id = req.params.id;
+  const title = req.body.title;
+  const done = req.body.done;
+
+  if(id > tasks.length){
+  return res.status(404).send({ "error": `Task ${id} not found` });
+  }
+
+  if (!title || title.trim()==="" || done ===undefined ){
+    return res.status(400).send("Empty/invalid body")
+  }
+    
+    
+  tasks[id-1].done = done;
+  tasks[id-1].title = title;
+  return res.send(tasks[id-1]); 
+    
+});
+
+
+app.delete('/tasks/delete/:id', (req,res) => {
+  const id = req.params.id;
+
+  if(id > tasks.length){
+  return res.status(404).send({ "error": `Task ${id} not found` });
+  } 
+
+  tasks.splice(id - 1, 1);
+  return res.sendStatus(204);
+});
+
 app.listen(port, () => {
   console.log(`Example app listening on port ${port}`);
 });
