@@ -3,10 +3,19 @@ const app = express();
 app.use(express.json());
 const port = 3000;
 
+
+const swaggerUi = require('swagger-ui-express');
+const swaggerDocument = require('./openai.json');
+
+
 const tasks = [{ id: 1,title: "Task 1", done: false},
   { id: 2,title: "Task 2", done: true},
   { id: 3,title: "Task 3", done: false }
 ]
+
+
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+
 
 app.get('/', (req, res) => {
   res.send({ "name": "Task API", "version": "1.0", "endpoints": ["/tasks"] });
@@ -70,7 +79,7 @@ app.put('/tasks/:id', (req,res) => {
 });
 
 
-app.delete('/tasks/delete/:id', (req,res) => {
+app.delete('/tasks/:id', (req,res) => {
   const id = req.params.id;
 
   if(id > tasks.length){
@@ -80,6 +89,9 @@ app.delete('/tasks/delete/:id', (req,res) => {
   tasks.splice(id - 1, 1);
   return res.sendStatus(204);
 });
+
+
+
 
 app.listen(port, () => {
   console.log(`Example app listening on port ${port}`);
