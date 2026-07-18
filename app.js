@@ -1,5 +1,6 @@
 const express = require('express');
 const app = express();
+app.use(express.json());
 const port = 3000;
 
 const tasks = [{ id: 1,title: "Task 1", done: false},
@@ -28,6 +29,22 @@ app.get('/health', (req, res) => {
   res.send({ "status": "ok" });
 });
 
+
+app.post('/tasks', (req, res) => {
+  console.log(req.body);
+  const title = req.body.title;
+
+  if(!title || title.trim() === ""){
+    return res.status(400).send({"error": "invalid or empty task"});
+  }
+  const newTask ={
+    id: tasks.length +1,
+    title : title,
+    done : false
+  }
+  tasks.push(newTask);
+  res.status(201).send("Created")
+});
 
 app.listen(port, () => {
   console.log(`Example app listening on port ${port}`);
