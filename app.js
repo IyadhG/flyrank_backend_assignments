@@ -23,23 +23,31 @@ app.get('/', (req, res) => {
 });
 
 app.get('/tasks', (req, res) => {
-  const { done  } = req.query;  
+  const { done, search  } = req.query;  
 
-  if (done === undefined ){
+  if (done === undefined){
+    if (search === undefined) {
     return res.send(tasks)
-  } // send all tasks because the filter wasnt provided
+    // send all tasks because the filter wasnt provided
+  }
+ 
+  const filteredTasksSearch = tasks.filter(
+    task => task.title.includes(search)
+  );
+  return res.send(filteredTasksSearch);
+} 
 
   if (done !== 'true' && done !== 'false'){
     return res.status(400).send({ "error": "done must be T/F"})
   }
 
-  const filteredTasks = tasks.filter(
+  const filteredTasksDone = tasks.filter(
   task => String(task.done) == done
   // convert task status "done" from bool to string, 
   // because req.query always gives a string
-  );  
+  ); 
 
-  res.send(filteredTasks);
+  res.send(filteredTasksDone);
 });
 
 app.get('/tasks/:id', (req, res) => {

@@ -18,6 +18,8 @@ The server starts at `http://localhost:3000`. Swagger docs are available at `/do
 | GET    | `/health`      | Health check           |
 | GET    | `/tasks`       | List all tasks         |
 | GET    | `/tasks/:id`   | Get a task by ID       |
+| GET    | `/tasks?done=true/false`| Filter tasks by completion |
+| GET    | `/tasks?search=<keyword>` | Search tasks by title |
 | POST   | `/tasks`       | Create a task          |
 | PUT    | `/tasks/:id`   | Update a task          |
 | DELETE | `/tasks/:id`   | Delete a task          |
