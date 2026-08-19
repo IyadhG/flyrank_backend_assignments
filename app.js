@@ -23,7 +23,23 @@ app.get('/', (req, res) => {
 });
 
 app.get('/tasks', (req, res) => {
-  res.send(tasks);
+  const { done  } = req.query;  
+
+  if (done === undefined ){
+    return res.send(tasks)
+  } // send all tasks because the filter wasnt provided
+
+  if (done !== 'true' && done !== 'false'){
+    return res.status(400).send({ "error": "done must be T/F"})
+  }
+
+  const filteredTasks = tasks.filter(
+  task => String(task.done) == done
+  // convert task status "done" from bool to string, 
+  // because req.query always gives a string
+  );  
+
+  res.send(filteredTasks);
 });
 
 app.get('/tasks/:id', (req, res) => {
