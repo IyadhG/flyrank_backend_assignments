@@ -49,7 +49,7 @@ app.get('/tasks', (req, res) => {
 
   const filteredTasksDone = dbTasks.filter(
     task => String(task.done) === done
-    // convert task status "done" from bool to string, 
+    // convert task status "done" from bool to string
     // because req.query always gives a string
   );
 
@@ -79,13 +79,16 @@ app.post('/tasks', (req, res) => {
   if (!title || title.trim() === "") {
     return res.status(400).send({ "error": "invalid or empty task" });
   }
-  const newTask = {
-    id: tasks.length + 1,
-    title: title,
-    done: false
-  }
-  tasks.push(newTask);
-  res.status(201).send("Created")
+
+  const result = db
+    .prepare('INSERT INTO tasks (title, done) VALUES (?, ?)')
+    .run(title, 0);
+
+  const newTask = db
+    .prepare('SELECT * FROM tasks WHERE id = ?')
+    .get(result.lastInsertRowid);
+
+  res.status(201).send({ ...newTask, done: Boolean(newTask.done) });
 });
 
 
