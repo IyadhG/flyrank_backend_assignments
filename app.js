@@ -9,10 +9,6 @@ const swaggerDocument = require('./openapi.json');
 
 
 const db = require('./db');
-const tasks = db.prepare('SELECT * FROM tasks').all().map(task => ({
-  ...task,
-  done: Boolean(task.done)
-}));
 
 
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
@@ -49,7 +45,7 @@ app.get('/tasks', (req, res) => {
 
   const filteredTasksDone = dbTasks.filter(
     task => String(task.done) === done
-    // convert task status "done" from bool to string
+    // convert task status "done" from bool to string, 
     // because req.query always gives a string
   );
 
@@ -97,7 +93,9 @@ app.put('/tasks/:id', (req, res) => {
   const title = req.body.title;
   const done = req.body.done;
 
-  if (id > tasks.length) {
+  const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+
+  if (!existing) {
     return res.status(404).send({ "error": `Task ${id} not found` });
   }
 
@@ -106,9 +104,11 @@ app.put('/tasks/:id', (req, res) => {
   }
 
 
-  tasks[id - 1].done = done;
-  tasks[id - 1].title = title;
-  return res.send(tasks[id - 1]);
+  db.prepare('UPDATE tasks SET title = ?, done = ? WHERE id = ?')
+    .run(title, done ? 1 : 0, id);
+
+  const updated = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+  return res.send({ ...updated, done: Boolean(updated.done) });
 
 });
 
@@ -116,11 +116,13 @@ app.put('/tasks/:id', (req, res) => {
 app.delete('/tasks/:id', (req, res) => {
   const id = req.params.id;
 
-  if (id > tasks.length) {
+  const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+
+  if (!existing) {
     return res.status(404).send({ "error": `Task ${id} not found` });
   }
 
-  tasks.splice(id - 1, 1);
+  db.prepare('DELETE FROM tasks WHERE id = ?').run(id);
   return res.sendStatus(204);
 });
 
