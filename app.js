@@ -1,7 +1,3 @@
-process.on('uncaughtException', (err) => console.error('UNCAUGHT:', err));
-process.on('unhandledRejection', (err) => console.error('REJECTED:', err));
-
-
 const express = require('express');
 const app = express();
 app.use(express.json());
@@ -13,6 +9,10 @@ const swaggerDocument = require('./openapi.json');
 
 
 const db = require('./db');
+const tasks = db.prepare('SELECT * FROM tasks').all().map(task => ({
+  ...task,
+  done: Boolean(task.done)
+}));
 
 
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
@@ -25,19 +25,19 @@ app.get('/', (req, res) => {
 app.get('/tasks', (req, res) => {
   const { done, search } = req.query;
 
-  // load fresh from DB, normalize done to boolean for the response
-  const tasks = db.prepare('SELECT * FROM tasks').all().map(task => ({
+  // load fresh from DB, normalize done to boolean
+  const dbTasks = db.prepare('SELECT * FROM tasks').all().map(task => ({
     ...task,
     done: Boolean(task.done)
   }));
 
   if (done === undefined) {
     if (search === undefined) {
-      return res.send(tasks)
+      return res.send(dbTasks)
       // send all tasks because the filter wasnt provided
     }
 
-    const filteredTasksSearch = tasks.filter(
+    const filteredTasksSearch = dbTasks.filter(
       task => task.title.includes(search)
     );
     return res.send(filteredTasksSearch);
@@ -47,7 +47,7 @@ app.get('/tasks', (req, res) => {
     return res.status(400).send({ "error": "done must be T/F" })
   }
 
-  const filteredTasksDone = tasks.filter(
+  const filteredTasksDone = dbTasks.filter(
     task => String(task.done) === done
     // convert task status "done" from bool to string, 
     // because req.query always gives a string
@@ -59,11 +59,12 @@ app.get('/tasks', (req, res) => {
 app.get('/tasks/:id', (req, res) => {
   const id = req.params.id;
   const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+
   if (!task) {
-    res.status(404).send({ "error": `Task ${id} not found` });
-  } else {
-    res.send({ ...task, done: Boolean(task.done) });
+    return res.status(404).send({ "error": `Task ${id} not found` });
   }
+
+  res.send({ ...task, done: Boolean(task.done) });
 });
 
 app.get('/health', (req, res) => {
@@ -78,16 +79,13 @@ app.post('/tasks', (req, res) => {
   if (!title || title.trim() === "") {
     return res.status(400).send({ "error": "invalid or empty task" });
   }
-
-  const result = db
-    .prepare('INSERT INTO tasks (title, done) VALUES (?, ?)')
-    .run(title, 0);
-
-  const newTask = db
-    .prepare('SELECT * FROM tasks WHERE id = ?')
-    .get(result.lastInsertRowid);
-
-  res.status(201).send({ ...newTask, done: Boolean(newTask.done) });
+  const newTask = {
+    id: tasks.length + 1,
+    title: title,
+    done: false
+  }
+  tasks.push(newTask);
+  res.status(201).send("Created")
 });
 
 
@@ -96,9 +94,7 @@ app.put('/tasks/:id', (req, res) => {
   const title = req.body.title;
   const done = req.body.done;
 
-  const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
-
-  if (!existing) {
+  if (id > tasks.length) {
     return res.status(404).send({ "error": `Task ${id} not found` });
   }
 
@@ -106,24 +102,22 @@ app.put('/tasks/:id', (req, res) => {
     return res.status(400).send("Empty/invalid body")
   }
 
-  db.prepare('UPDATE tasks SET title = ?, done = ? WHERE id = ?')
-    .run(title, done ? 1 : 0, id);
 
-  const updated = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
-  return res.send({ ...updated, done: Boolean(updated.done) });
+  tasks[id - 1].done = done;
+  tasks[id - 1].title = title;
+  return res.send(tasks[id - 1]);
+
 });
 
 
 app.delete('/tasks/:id', (req, res) => {
   const id = req.params.id;
 
-  const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
-
-  if (!existing) {
+  if (id > tasks.length) {
     return res.status(404).send({ "error": `Task ${id} not found` });
   }
 
-  db.prepare('DELETE FROM tasks WHERE id = ?').run(id);
+  tasks.splice(id - 1, 1);
   return res.sendStatus(204);
 });
 
