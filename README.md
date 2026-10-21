@@ -1,11 +1,14 @@
 # Task API
 
-A simple RESTful API built with Express.js for managing tasks. Supports full CRUD operations with an in-memory task store and Swagger documentation.
+A simple RESTful API built with Express.js for managing tasks, with a SQLite database. Supports full CRUD operations and Swagger documentation.
 
 ## Install & Run
 
 ```sh
-npm install && node app.js
+npm install
+```
+```sh
+npm start   # runs: node --experimental-sqlite app.js
 ```
 
 The server starts at `http://localhost:3000`. Swagger docs are available at `/docs`.
@@ -52,6 +55,25 @@ Keep-Alive: timeout=5
 
 ## Screenshot from Swagger
 ![alt text](assets/swagger.png)
+
+
+## Why SQLite: 
+Mainely because of how easy it is to use. There's no need to install a seperate DB server, it's a file based database, and it's built into Node, which makes it ideal for the scope of this project.
+
+
+## Databse :
+- The db file is store at the project root : tasks.db (created automatically on the first run) 
+- db.js runs CREATE TABLE IF NOT EXISTS tasks (id, title, done).
+- Seeds 3 example tasks when the table is empty. 
+- Can be opened in DB Browser or sqlit3 CLI.
+
+
+## Screenshot from DB viewer
+![alt text](assets/db_viewer.png)
+
+
+## Example qurey
+![alt text](assets/query_exec.png)
 
 
 
