@@ -57,7 +57,7 @@ app.get('/tasks/:id', async (req, res) => {
   const task = await db.getTask(id);
 
   if (!task) {
-    return res.status(404).send({ "error": `Task ${id} not found` });
+    return res.status(404).send({ "error": "Task not found" });
   }
 
   res.send({ ...task, done: Boolean(task.done) });
