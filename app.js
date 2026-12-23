@@ -69,10 +69,9 @@ app.get('/health', (req, res) => {
 
 
 app.post('/tasks', async (req, res) => {
-  console.log(req.body);
   const title = req.body.title;
 
-  if (!title || title.trim() === "") {
+  if (typeof title !== 'string' || title.trim() === "") {
     return res.status(400).send({ "error": "invalid or empty task" });
   }
 
@@ -90,18 +89,18 @@ app.put('/tasks/:id', async (req, res) => {
   const existing = await db.getTask(id);
 
   if (!existing) {
-    return res.status(404).send({ "error": `Task ${id} not found` });
+    return res.status(404).send({ "error": "Task not found" });
   }
 
-  if (!title || title.trim() === "" || done === undefined) {
-    return res.status(400).send("Empty/invalid body")
+  if (typeof title !== 'string' || title.trim() === "" || done === undefined) {
+    return res.status(400).send({ "error": "invalid or empty body" });
   }
 
 
   const updated = await db.updateTask(id, title, done);
 
   if (!updated) {
-    return res.status(404).send({ "error": `Task ${id} not found` });
+    return res.status(404).send({ "error": "Task not found" });
   }
 
   return res.send({ ...updated, done: Boolean(updated.done) });
@@ -115,7 +114,7 @@ app.delete('/tasks/:id', async (req, res) => {
   const existing = await db.getTask(id);
 
   if (!existing) {
-    return res.status(404).send({ "error": `Task ${id} not found` });
+    return res.status(404).send({ "error": "Task not found" });
   }
 
   await db.deleteTask(id);
