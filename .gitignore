@@ -2,3 +2,4 @@ node_modules/
 tasks.db
 test.js
 tasks.db-journal
+.env
