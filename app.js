@@ -18,11 +18,11 @@ app.get('/', (req, res) => {
   res.send({ "name": "Task API", "version": "1.0", "endpoints": ["/tasks"] });
 });
 
-app.get('/tasks', (req, res) => {
+app.get('/tasks', async (req, res) => {
   const { done, search } = req.query;
 
   // load fresh from DB, normalize done to boolean
-  const dbTasks = db.prepare('SELECT * FROM tasks').all().map(task => ({
+  const dbTasks = (await db.getTasks()).map(task => ({
     ...task,
     done: Boolean(task.done)
   }));
@@ -52,9 +52,9 @@ app.get('/tasks', (req, res) => {
   res.send(filteredTasksDone);
 });
 
-app.get('/tasks/:id', (req, res) => {
+app.get('/tasks/:id', async (req, res) => {
   const id = req.params.id;
-  const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+  const task = await db.getTask(id);
 
   if (!task) {
     return res.status(404).send({ "error": `Task ${id} not found` });
@@ -68,7 +68,7 @@ app.get('/health', (req, res) => {
 });
 
 
-app.post('/tasks', (req, res) => {
+app.post('/tasks', async (req, res) => {
   console.log(req.body);
   const title = req.body.title;
 
@@ -76,24 +76,18 @@ app.post('/tasks', (req, res) => {
     return res.status(400).send({ "error": "invalid or empty task" });
   }
 
-  const result = db
-    .prepare('INSERT INTO tasks (title, done) VALUES (?, ?)')
-    .run(title, 0);
-
-  const newTask = db
-    .prepare('SELECT * FROM tasks WHERE id = ?')
-    .get(result.lastInsertRowid);
+  const newTask = await db.createTask(title);
 
   res.status(201).send({ ...newTask, done: Boolean(newTask.done) });
 });
 
 
-app.put('/tasks/:id', (req, res) => {
+app.put('/tasks/:id', async (req, res) => {
   const id = req.params.id;
   const title = req.body.title;
   const done = req.body.done;
 
-  const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+  const existing = await db.getTask(id);
 
   if (!existing) {
     return res.status(404).send({ "error": `Task ${id} not found` });
@@ -104,31 +98,40 @@ app.put('/tasks/:id', (req, res) => {
   }
 
 
-  db.prepare('UPDATE tasks SET title = ?, done = ? WHERE id = ?')
-    .run(title, done ? 1 : 0, id);
+  const updated = await db.updateTask(id, title, done);
 
-  const updated = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+  if (!updated) {
+    return res.status(404).send({ "error": `Task ${id} not found` });
+  }
+
   return res.send({ ...updated, done: Boolean(updated.done) });
 
 });
 
 
-app.delete('/tasks/:id', (req, res) => {
+app.delete('/tasks/:id', async (req, res) => {
   const id = req.params.id;
 
-  const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+  const existing = await db.getTask(id);
 
   if (!existing) {
     return res.status(404).send({ "error": `Task ${id} not found` });
   }
 
-  db.prepare('DELETE FROM tasks WHERE id = ?').run(id);
+  await db.deleteTask(id);
   return res.sendStatus(204);
 });
 
 
 console.log('About to listen...');
 
-app.listen(port, () => {
-  console.log(`Example app listening on port ${port}`);
-});
+db.init()
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`Example app listening on port ${port}`);
+    });
+  })
+  .catch((err) => {
+    console.error('Failed to initialize database', err);
+    process.exit(1);
+  });
